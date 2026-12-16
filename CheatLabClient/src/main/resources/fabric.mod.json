@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "cheatlab",
+  "version": "${version}",
+  "name": "CheatLab Client",
+  "description": "A Fabric client-side utility and visual mod for Minecraft 1.21.1.",
+  "authors": ["CheatLab"],
+  "environment": "client",
+  "entrypoints": {
+    "client": ["fun.cheatlab.client.CheatLabClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
