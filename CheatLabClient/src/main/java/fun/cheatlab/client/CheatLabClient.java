@@ -219,7 +219,7 @@ public final class CheatLabClient implements ClientModInitializer {
             case "speedometer", "velocity_hud", "speed_info" -> String.format(Locale.ROOT, "%.2f m/s", p.getVelocity().horizontalLength() * 20);
             case "effects_hud", "potion_alert" -> Integer.toString(p.getStatusEffects().size());
             case "durability_hud", "offhand_durability", "durability_warning" -> durability(p.getMainHandStack());
-            case "session_timer", "session_timer" -> elapsed();
+            case "session_timer" -> elapsed();
             case "movement_hud", "sprint_status" -> p.isSprinting() ? "sprinting" : "walking";
             case "sneak_status" -> p.isSneaking() ? "yes" : "no";
             case "swim_status", "water_check" -> p.isTouchingWater() ? "water" : "dry";
