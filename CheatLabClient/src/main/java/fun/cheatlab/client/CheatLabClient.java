@@ -311,12 +311,24 @@ public final class CheatLabClient implements ClientModInitializer {
     }
 
     private static void rounded(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
-        int radius = Math.max(0, Math.min(r, Math.min(w / 2, h / 2)));
-        ctx.fill(x + radius, y, x + w - radius, y + h, color);
-        for (int dy = 0; dy < radius; dy++) {
-            int dx = (int)Math.ceil(radius - Math.sqrt((double)radius * radius - (double)(radius - dy) * (radius - dy)));
-            ctx.fill(x + dx, y + dy, x + w - dx, y + dy + 1, color);
-            ctx.fill(x + dx, y + h - dy - 1, x + w - dx, y + h - dy, color);
+        if (w <= 0 || h <= 0) return;
+        int radius = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        if (radius == 0) {
+            ctx.fill(x, y, x + w, y + h, color);
+            return;
+        }
+
+        // Draw one scanline per row; the inset is calculated from a true quarter-circle.
+        for (int row = 0; row < h; row++) {
+            int inset = 0;
+            if (row < radius) {
+                double dy = radius - row - 0.5;
+                inset = (int)Math.ceil(radius - Math.sqrt(Math.max(0.0, radius * radius - dy * dy)));
+            } else if (row >= h - radius) {
+                double dy = row - (h - radius) + 0.5;
+                inset = (int)Math.ceil(radius - Math.sqrt(Math.max(0.0, radius * radius - dy * dy)));
+            }
+            ctx.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
         }
     }
 
@@ -341,9 +353,15 @@ public final class CheatLabClient implements ClientModInitializer {
         @Override public boolean shouldPause() { return false; }
 
         @Override
+        public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+            // Do not invoke Minecraft's blurred menu background. Replace it with a solid backdrop.
+            ctx.fill(0, 0, width, height, 0xFF080A11);
+        }
+
+        @Override
         public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-            // Opaque surfaces keep the menu readable even with shader-pack blur enabled.
-            ctx.fill(0, 0, width, height, 0xC9080A11);
+            // Fully opaque backdrop: the world and shader blur cannot bleed through the menu.
+            ctx.fill(0, 0, width, height, 0xFF080A11);
 
             panelW = Math.min(980, width - 28);
             panelH = Math.min(620, height - 28);
