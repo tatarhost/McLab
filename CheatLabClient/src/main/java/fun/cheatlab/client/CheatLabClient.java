@@ -329,6 +329,7 @@ public final class CheatLabClient implements ClientModInitializer {
 
     private static final class ClientMenu extends Screen {
         private int panelX, panelY, panelW, panelH, sideX, sideY, contentX, contentY, contentW, sideH;
+        private int listTop, listBottom, cardW;
         private int scroll;
         private int tab;
         private String search = "";
@@ -341,70 +342,118 @@ public final class CheatLabClient implements ClientModInitializer {
 
         @Override
         public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-            ctx.fill(0, 0, width, height, 0x99050910);
-            panelW = Math.min(980, width - 24);
-            panelH = Math.min(620, height - 24);
+            // Opaque surfaces keep the menu readable even with shader-pack blur enabled.
+            ctx.fill(0, 0, width, height, 0xC9080A11);
+
+            panelW = Math.min(980, width - 28);
+            panelH = Math.min(620, height - 28);
             panelX = (width - panelW) / 2;
             panelY = (height - panelH) / 2;
-            rounded(ctx, panelX - 2, panelY - 2, panelW + 4, panelH + 4, 20, 0x806F4BBB);
-            rounded(ctx, panelX, panelY, panelW, panelH, 18, 0xF40B0D14);
-            rounded(ctx, panelX + 1, panelY + 1, panelW - 2, 68, 17, 0xFF171923);
-            ctx.fill(panelX + 1, panelY + 48, panelX + panelW - 1, panelY + 68, 0xFF171923);
-            ctx.drawTexture(LOGO, panelX + 18, panelY + 17, 32, 32, 0, 0, 32, 32, 32, 32);
-            ctx.drawText(textRenderer, "CheatLab", panelX + 60, panelY + 18, 0xFFF2EDFF, false);
-            ctx.drawText(textRenderer, "FABRIC CLIENT  /  1.21.1  /  100 MODULES", panelX + 60, panelY + 38, 0xFF9A95AA, false);
-            pill(ctx, panelX + panelW - 214, panelY + 19, 76, 28, "SAVE", 0xFF29213D);
-            pill(ctx, panelX + panelW - 128, panelY + 19, 76, 28, "LOAD", 0xFF29213D);
-            pill(ctx, panelX + panelW - 42, panelY + 19, 24, 28, "×", 0xFF392034);
+
+            rounded(ctx, panelX - 2, panelY - 2, panelW + 4, panelH + 4, 18, 0xFF7950B7);
+            rounded(ctx, panelX, panelY, panelW, panelH, 16, 0xFF0D0F17);
+            rounded(ctx, panelX + 1, panelY + 1, panelW - 2, 66, 15, 0xFF181B27);
+            ctx.fill(panelX + 1, panelY + 48, panelX + panelW - 1, panelY + 66, 0xFF181B27);
+
+            ctx.drawTexture(LOGO, panelX + 18, panelY + 16, 34, 34, 0, 0, 32, 32, 32, 32);
+            ctx.drawText(textRenderer, "CheatLab", panelX + 62, panelY + 17, 0xFFFFFFFF, false);
+            ctx.drawText(textRenderer, "FABRIC CLIENT  /  1.21.1  /  100 MODULES", panelX + 62, panelY + 38, 0xFFC1B9D2, false);
+
+            pill(ctx, panelX + panelW - 218, panelY + 17, 66, 29, "SAVE", 0xFF33244D);
+            pill(ctx, panelX + panelW - 144, panelY + 17, 66, 29, "LOAD", 0xFF33244D);
+            pill(ctx, panelX + panelW - 48, panelY + 17, 30, 29, "X", 0xFF462536);
 
             sideX = panelX + 14;
-            sideY = panelY + 84;
-            sideH = panelH - 100;
-            rounded(ctx, sideX, sideY, 162, sideH, 13, 0xFF12141D);
-            int ty = sideY + 12;
+            sideY = panelY + 80;
+            sideH = panelH - 96;
+            rounded(ctx, sideX, sideY, 162, sideH, 11, 0xFF151823);
+
+            int tabY = sideY + 12;
             for (int i = 0; i < TABS.length; i++) {
-                if (i == tab) rounded(ctx, sideX + 8, ty - 4, 146, 34, 8, 0xFF332354);
-                ctx.drawText(textRenderer, TABS[i], sideX + 18, ty + 6, i == tab ? 0xFFD8BFFF : 0xFFA8A4B5, false);
-                ctx.drawText(textRenderer, "20", sideX + 126, ty + 6, 0xFF777184, false);
-                ty += 40;
+                boolean active = i == tab;
+                boolean hovered = mouseX >= sideX + 7 && mouseX <= sideX + 155
+                    && mouseY >= tabY - 4 && mouseY <= tabY + 30;
+                if (active) rounded(ctx, sideX + 7, tabY - 4, 148, 34, 7, 0xFF49306D);
+                else if (hovered) rounded(ctx, sideX + 7, tabY - 4, 148, 34, 7, 0xFF252938);
+                ctx.drawText(textRenderer, TABS[i], sideX + 17, tabY + 7,
+                    active ? 0xFFFFFFFF : 0xFFB7B3C4, false);
+                ctx.drawText(textRenderer, "20", sideX + 128, tabY + 7, 0xFF9B95AA, false);
+                tabY += 39;
             }
-            int countY = sideY + sideH - 48;
-            ctx.fill(sideX + 12, countY, sideX + 150, countY + 1, 0xFF2A2B37);
-            ctx.drawText(textRenderer, "ACTIVE  " + enabledCount() + " / 100", sideX + 13, countY + 14, 0xFFB88CFF, false);
+
+            int countY = sideY + sideH - 42;
+            ctx.fill(sideX + 12, countY, sideX + 150, countY + 1, 0xFF343744);
+            ctx.drawText(textRenderer, "ACTIVE  " + enabledCount() + " / 100",
+                sideX + 13, countY + 14, 0xFFD4B5FF, false);
 
             contentX = sideX + 174;
             contentY = sideY;
             contentW = panelX + panelW - contentX - 14;
-            rounded(ctx, contentX, contentY, contentW, sideH, 13, 0xFF11131B);
-            ctx.drawText(textRenderer, TABS[tab], contentX + 16, contentY + 12, 0xFFE9E3F8, false);
-            rounded(ctx, contentX + 14, contentY + 32, contentW - 28, 27, 8, searchFocused ? 0xFF302842 : 0xFF20222E);
-            ctx.drawText(textRenderer, search.isEmpty() ? "Search modules..." : search, contentX + 25, contentY + 41, search.isEmpty() ? 0xFF777184 : 0xFFEDE8F7, false);
+            rounded(ctx, contentX, contentY, contentW, sideH, 11, 0xFF141722);
+            ctx.drawText(textRenderer, TABS[tab], contentX + 15, contentY + 10, 0xFFFFFFFF, false);
 
+            int searchX = contentX + 13;
+            int searchY = contentY + 31;
+            int searchW = contentW - 26;
+            rounded(ctx, searchX, searchY, searchW, 28, 7,
+                searchFocused ? 0xFF343047 : 0xFF222633);
+            String searchLabel = search.isEmpty() ? "Search modules..." : search;
+            ctx.drawText(textRenderer, searchLabel, searchX + 10, searchY + 9,
+                search.isEmpty() ? 0xFF9893A7 : 0xFFFFFFFF, false);
+            if (searchFocused && System.currentTimeMillis() % 1000 < 500) {
+                int caretX = searchX + 10 + textRenderer.getWidth(searchLabel);
+                ctx.fill(caretX, searchY + 7, caretX + 1, searchY + 21, 0xFFFFFFFF);
+            }
+
+            List<Feature> visible = visibleFeatures();
+            int cardH = 52;
+            int gap = 8;
+            listTop = contentY + 70;
+            listBottom = contentY + sideH - 12;
+            cardW = Math.max(64, (contentW - 39) / 2);
+            int rows = (visible.size() + 1) / 2;
+            int visibleRows = Math.max(1, (listBottom - listTop + gap) / (cardH + gap));
+            scroll = Math.max(0, Math.min(scroll, Math.max(0, rows - visibleRows)));
+
+            ctx.enableScissor(contentX + 8, listTop, contentX + contentW - 8, listBottom);
+            for (int i = 0; i < visible.size(); i++) {
+                Feature feature = visible.get(i);
+                int x = contentX + 13 + (i % 2) * (cardW + 10);
+                int y = listTop + (i / 2 - scroll) * (cardH + gap);
+                boolean hovered = mouseX >= x && mouseX <= x + cardW
+                    && mouseY >= y && mouseY <= y + cardH;
+                int cardColor = feature.enabled ? 0xFF302443
+                    : hovered ? 0xFF282C3A : 0xFF1D212D;
+                rounded(ctx, x, y, cardW, cardH, 8, cardColor);
+                ctx.drawTexture(LOGO, x + 8, y + 13, 26, 26, 0, 0, 32, 32, 32, 32);
+                ctx.drawText(textRenderer, feature.name, x + 41, y + 9,
+                    feature.enabled ? 0xFFFFFFFF : 0xFFE2DFEA, false);
+                ctx.drawText(textRenderer, feature.enabled ? "ON" : "OFF",
+                    x + 41, y + 29, feature.enabled ? 0xFFD5B7FF : 0xFF9691A4, false);
+                rounded(ctx, x + cardW - 41, y + 17, 30, 17, 8,
+                    feature.enabled ? 0xFF9D6CDE : 0xFF464B5B);
+                rounded(ctx, x + cardW - (feature.enabled ? 23 : 39), y + 19, 13, 13, 6, 0xFFFFFFFF);
+            }
+            ctx.disableScissor();
+
+            int footerY = panelY + panelH - 16;
+            ctx.drawText(textRenderer, notice, panelX + 18, footerY,
+                System.currentTimeMillis() < noticeUntil ? 0xFFD5B7FF : 0xFF9993A8, false);
+            ctx.drawText(textRenderer, "J MENU  /  ESC CLOSE",
+                panelX + panelW - 158, footerY, 0xFF9993A8, false);
+            super.render(ctx, mouseX, mouseY, delta);
+        }
+
+        private List<Feature> visibleFeatures() {
             List<Feature> visible = new ArrayList<>();
             String needle = search.toLowerCase(Locale.ROOT);
             for (Feature feature : FEATURES) {
-                if (feature.tab == tab && (needle.isBlank() || feature.name.toLowerCase(Locale.ROOT).contains(needle))) visible.add(feature);
+                if (feature.tab == tab && (needle.isBlank()
+                    || feature.name.toLowerCase(Locale.ROOT).contains(needle))) {
+                    visible.add(feature);
+                }
             }
-            int cardW = (contentW - 40) / 2, cardH = 54, gap = 8, top = contentY + 72;
-            int rows = (visible.size() + 1) / 2;
-            int maxRows = Math.max(1, (sideH - 82) / (cardH + gap));
-            scroll = Math.max(0, Math.min(scroll, Math.max(0, rows - maxRows)));
-            for (int i = 0; i < visible.size(); i++) {
-                Feature f = visible.get(i);
-                int x = contentX + 14 + (i % 2) * (cardW + 10);
-                int y = top + (i / 2) * (cardH + gap) - scroll * (cardH + gap);
-                if (y + cardH < top || y > contentY + sideH - 8) continue;
-                rounded(ctx, x, y, cardW, cardH, 9, f.enabled ? 0xFF29213B : 0xFF1B1D28);
-                ctx.drawTexture(LOGO, x + 9, y + 13, 26, 26, 0, 0, 32, 32, 32, 32);
-                ctx.drawText(textRenderer, f.name, x + 42, y + 10, f.enabled ? 0xFFF0E8FF : 0xFFDDDAE7, false);
-                ctx.drawText(textRenderer, f.enabled ? "ENABLED" : "DISABLED", x + 42, y + 30, f.enabled ? 0xFFC9A7FF : 0xFF898598, false);
-                rounded(ctx, x + cardW - 44, y + 17, 32, 18, 9, f.enabled ? 0xFF9B64FF : 0xFF41414D);
-                rounded(ctx, x + cardW - (f.enabled ? 24 : 41), y + 20, 12, 12, 6, 0xFFF4F0FF);
-            }
-            int fy = panelY + panelH - 17;
-            ctx.drawText(textRenderer, notice, panelX + 18, fy, System.currentTimeMillis() < noticeUntil ? 0xFFC9A7FF : 0xFF777386, false);
-            ctx.drawText(textRenderer, "J MENU   /   ESC CLOSE", panelX + panelW - 166, fy, 0xFF777386, false);
-            super.render(ctx, mouseX, mouseY, delta);
+            return visible;
         }
 
         private void pill(DrawContext ctx, int x, int y, int w, int h, String label, int color) {
@@ -415,27 +464,54 @@ public final class CheatLabClient implements ClientModInitializer {
         @Override
         public boolean mouseClicked(double mx, double my, int button) {
             if (button != 0) return super.mouseClicked(mx, my, button);
-            if (inside(mx, my, panelX + panelW - 214, panelY + 19, 76, 28)) { saveFromMenu(); return true; }
-            if (inside(mx, my, panelX + panelW - 128, panelY + 19, 76, 28)) { loadFromMenu(); return true; }
-            if (inside(mx, my, panelX + panelW - 42, panelY + 19, 24, 28)) { close(); return true; }
-            int ty = sideY + 8;
-            for (int i = 0; i < TABS.length; i++) {
-                if (inside(mx, my, sideX + 7, ty, 148, 34)) { tab = i; scroll = 0; search = ""; searchFocused = false; return true; }
-                ty += 40;
+            if (inside(mx, my, panelX + panelW - 218, panelY + 17, 66, 29)) {
+                saveFromMenu();
+                return true;
             }
-            if (inside(mx, my, contentX + 14, contentY + 32, contentW - 28, 27)) { searchFocused = true; return true; }
+            if (inside(mx, my, panelX + panelW - 144, panelY + 17, 66, 29)) {
+                loadFromMenu();
+                return true;
+            }
+            if (inside(mx, my, panelX + panelW - 48, panelY + 17, 30, 29)) {
+                close();
+                return true;
+            }
+
+            int tabY = sideY + 8;
+            for (int i = 0; i < TABS.length; i++) {
+                if (inside(mx, my, sideX + 7, tabY, 148, 34)) {
+                    tab = i;
+                    scroll = 0;
+                    search = "";
+                    searchFocused = false;
+                    return true;
+                }
+                tabY += 39;
+            }
+
+            int searchX = contentX + 13;
+            int searchY = contentY + 31;
+            if (inside(mx, my, searchX, searchY, contentW - 26, 28)) {
+                searchFocused = true;
+                return true;
+            }
             searchFocused = false;
-            List<Feature> visible = new ArrayList<>();
-            String needle = search.toLowerCase(Locale.ROOT);
-            for (Feature f : FEATURES) if (f.tab == tab && (needle.isBlank() || f.name.toLowerCase(Locale.ROOT).contains(needle))) visible.add(f);
-            int cardW = (contentW - 40) / 2, cardH = 54, gap = 8, top = contentY + 72;
+
+            if (mx < contentX + 8 || mx > contentX + contentW - 8
+                || my < listTop || my > listBottom) {
+                return super.mouseClicked(mx, my, button);
+            }
+
+            List<Feature> visible = visibleFeatures();
+            int cardH = 52;
+            int gap = 8;
             for (int i = 0; i < visible.size(); i++) {
-                int x = contentX + 14 + (i % 2) * (cardW + 10);
-                int y = top + (i / 2) * (cardH + gap) - scroll * (cardH + gap);
+                int x = contentX + 13 + (i % 2) * (cardW + 10);
+                int y = listTop + (i / 2 - scroll) * (cardH + gap);
                 if (inside(mx, my, x, y, cardW, cardH)) {
-                    Feature f = visible.get(i);
-                    f.enabled = !f.enabled;
-                    notice = f.name + (f.enabled ? " enabled" : " disabled");
+                    Feature feature = visible.get(i);
+                    feature.enabled = !feature.enabled;
+                    notice = feature.name + (feature.enabled ? " enabled" : " disabled");
                     noticeUntil = System.currentTimeMillis() + 1800;
                     return true;
                 }
@@ -449,13 +525,19 @@ public final class CheatLabClient implements ClientModInitializer {
 
         @Override
         public boolean mouseScrolled(double mx, double my, double horizontal, double vertical) {
-            scroll = Math.max(0, scroll - (int)Math.signum(vertical));
+            if (mx >= contentX && mx <= contentX + contentW && my >= listTop && my <= listBottom) {
+                List<Feature> visible = visibleFeatures();
+                int rows = (visible.size() + 1) / 2;
+                int visibleRows = Math.max(1, (listBottom - listTop + 8) / 60);
+                int maxScroll = Math.max(0, rows - visibleRows);
+                scroll = Math.max(0, Math.min(maxScroll, scroll - (int)Math.signum(vertical)));
+            }
             return true;
         }
 
         @Override
         public boolean charTyped(char chr, int modifiers) {
-            if (searchFocused && !Character.isISOControl(chr)) { search += chr; scroll = 0; return true; }
+            if (searchFocused && !Character.isISOControl(chr) && search.length() < 32) { search += chr; scroll = 0; return true; }
             return super.charTyped(chr, modifiers);
         }
 
