@@ -354,14 +354,13 @@ public final class CheatLabClient implements ClientModInitializer {
 
         @Override
         public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-            // Do not invoke Minecraft's blurred menu background. Replace it with a solid backdrop.
-            ctx.fill(0, 0, width, height, 0xFF080A11);
+            // Intentionally empty: keep the Minecraft world visible behind the menu.
         }
 
         @Override
         public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-            // Fully opaque backdrop: the world and shader blur cannot bleed through the menu.
-            ctx.fill(0, 0, width, height, 0xFF080A11);
+            // Draw only the menu surfaces; never paint over the full game viewport.
+            super.render(ctx, mouseX, mouseY, delta);
 
             panelW = Math.min(980, width - 28);
             panelH = Math.min(620, height - 28);
@@ -459,7 +458,6 @@ public final class CheatLabClient implements ClientModInitializer {
                 System.currentTimeMillis() < noticeUntil ? 0xFFD5B7FF : 0xFF9993A8, false);
             ctx.drawText(textRenderer, "J MENU  /  ESC CLOSE",
                 panelX + panelW - 158, footerY, 0xFF9993A8, false);
-            super.render(ctx, mouseX, mouseY, delta);
         }
 
         private List<Feature> visibleFeatures() {
