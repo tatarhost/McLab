@@ -18,6 +18,33 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Reassemble source archive
+        shell: pwsh
+        run: |
+          $parts = @(
+            "source-bundle/part-00.txt",
+            "source-bundle/part-01.txt",
+            "source-bundle/part-02.txt",
+            "source-bundle/part-03.txt",
+            "source-bundle/part-04.txt",
+            "source-bundle/part-05.txt",
+            "source-bundle/part-06.txt",
+            "source-bundle/part-07.txt",
+            "source-bundle/part-08a.txt",
+            "source-bundle/part-08b.txt"
+          )
+          $encoded = [string]::Join('', ($parts | ForEach-Object { (Get-Content -Raw -LiteralPath $_).Trim() }))
+          $bytes = [Convert]::FromBase64String($encoded)
+          [IO.File]::WriteAllBytes((Join-Path $PWD 'McLab-Source.zip'), $bytes)
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path '.\McLab-Source.zip'))
+          try {
+            if (-not ($archive.Entries | Where-Object FullName -eq 'McLab/main.py')) {
+              throw "Source ZIP is missing McLab/main.py"
+            }
+          } finally {
+            $archive.Dispose()
+          }
       - name: Expand source bundle
         shell: pwsh
         run: |
@@ -34,7 +61,7 @@ jobs:
       - name: Build executable
         run: pyinstaller --noconfirm --clean --onefile --windowed --name McLab --icon "assets\McLab.ico" --add-data "assets;assets" main.py
         working-directory: bundle/McLab
-      - name: Package executable and logo
+      - name: Package executable and source
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path bundle/McLab/package/assets | Out-Null
@@ -42,6 +69,7 @@ jobs:
           Copy-Item bundle/McLab/README.md bundle/McLab/package/README.md
           Copy-Item bundle/McLab/assets/McLab-Logo.png bundle/McLab/package/assets/McLab-Logo.png
           Copy-Item bundle/McLab/assets/McLab.ico bundle/McLab/package/assets/McLab.ico
+          Copy-Item McLab-Source.zip bundle/McLab/package/McLab-Source.zip
           Compress-Archive -Path bundle/McLab/package/* -DestinationPath McLab-Windows.zip -Force
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
@@ -50,5 +78,6 @@ jobs:
           path: |
             bundle/McLab/dist/McLab.exe
             McLab-Windows.zip
+            McLab-Source.zip
           if-no-files-found: error
           retention-days: 30
