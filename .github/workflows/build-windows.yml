@@ -1,0 +1,54 @@
+name: Build McLab for Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Expand source bundle
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath McLab-Source.zip -DestinationPath bundle -Force
+          if (!(Test-Path bundle/McLab/main.py)) { throw "McLab source bundle is missing main.py" }
+      - name: Install build tools
+        run: python -m pip install --upgrade pip pyinstaller
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+        working-directory: bundle/McLab
+      - name: Check Python source
+        run: python -m py_compile main.py
+        working-directory: bundle/McLab
+      - name: Build executable
+        run: pyinstaller --noconfirm --clean --onefile --windowed --name McLab --icon "assets\McLab.ico" --add-data "assets;assets" main.py
+        working-directory: bundle/McLab
+      - name: Package executable and logo
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bundle/McLab/package/assets | Out-Null
+          Copy-Item bundle/McLab/dist/McLab.exe bundle/McLab/package/McLab.exe
+          Copy-Item bundle/McLab/README.md bundle/McLab/package/README.md
+          Copy-Item bundle/McLab/assets/McLab-Logo.png bundle/McLab/package/assets/McLab-Logo.png
+          Copy-Item bundle/McLab/assets/McLab.ico bundle/McLab/package/assets/McLab.ico
+          Compress-Archive -Path bundle/McLab/package/* -DestinationPath McLab-Windows.zip -Force
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: McLab-Windows
+          path: |
+            bundle/McLab/dist/McLab.exe
+            McLab-Windows.zip
+          if-no-files-found: error
+          retention-days: 30
