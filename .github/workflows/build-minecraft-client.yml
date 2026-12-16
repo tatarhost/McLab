@@ -2,7 +2,7 @@ name: Build CheatLab Minecraft Client
 
 on:
   push:
-    branches: [minecraft-client]
+    branches: [main, minecraft-client]
     paths:
       - 'CheatLabClient/**'
       - '.github/workflows/build-minecraft-client.yml'
@@ -17,7 +17,7 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Java 21
+      - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
